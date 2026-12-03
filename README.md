@@ -5,7 +5,7 @@ Kodla çizilen, animasyonlu lilyum buketleri. Saf HTML + CSS + JavaScript; build
 | Dosya | İçerik |
 |---|---|
 | `index.html` | **Zarif Lilyum** (açılış sayfası): SVG, beyaz Casa Blanca lilyumları, çizim/açılma animasyonu. Sol üstteki buton harf sayfasına geçer |
-| `harf.html` | **Harf Lilyumları**: Canvas, "beyza" harflerinden oluşan karışık buket ve altında harflerden "Beyza" yazısı; dokununca dağılır |
+| `harf.html` | **Harf Lilyumları**: Canvas, harflerden oluşan karışık lilyum buketi; dokununca dağılır |
 | `lily.js` | Ortak çiçek geometrisi: `drawLily` (lilyum), `drawLilyLeaf`, `drawDaisy`, `drawRose`, `drawGyp` |
 
 ## Yerelde açma
@@ -23,7 +23,7 @@ Tarayıcıda `http://localhost:8080` adresini açın. Telefondan açmak için bi
 - **Sayılar**: `lilyCount`, `budCount`, `daisyCount`, `roseCount`, `gypCount`.
 - **Yeni buket**: `seed` değerini değiştirin (aynı seed hep aynı buketi üretir).
 - **Hız**: `speed` (2 = iki kat hızlı).
-- **Harfler ve isim**: `harf.html` → `word: 'beyza'` (buketin harfleri), `name: 'Beyza'` (alttaki yazı, boş bırakılırsa yazılmaz).
+- **Harfler ve isim**: `harf.html` → `word` (buketi oluşturan harfler), `name` (buketin altındaki yazı, boş bırakılırsa yazılmaz).
 
 ## Yeni buket sayfası eklemek
 
