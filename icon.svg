@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#9e3b4f"/>
+  <!-- 6 taç yaprağı: 3 dış (dar) + 3 iç (geniş), 60° arayla -->
+  <g transform="translate(256 256)" stroke="#c9a7b0" stroke-width="3">
+    <g id="o"><path d="M0 0 C-34 -60 -28 -150 0 -210 C28 -150 34 -60 0 0Z" fill="#fff8ee"/>
+      <path d="M0 -20 L0 -180" stroke="#d8e6a4" stroke-width="6"/></g>
+    <use href="#o" transform="rotate(120)"/><use href="#o" transform="rotate(240)"/>
+    <g id="i" transform="rotate(60)"><path d="M0 0 C-46 -60 -38 -150 0 -205 C38 -150 46 -60 0 0Z" fill="#ffffff"/>
+      <path d="M0 -20 L0 -175" stroke="#d8e6a4" stroke-width="6"/></g>
+    <use href="#i" transform="rotate(120)"/><use href="#i" transform="rotate(240)"/>
+    <g stroke="none" fill="#c8186e" opacity=".55">
+      <circle cx="-18" cy="-60" r="5"/><circle cx="16" cy="-75" r="4"/><circle cx="52" cy="-30" r="5"/><circle cx="60" cy="10" r="4"/>
+      <circle cx="20" cy="60" r="5"/><circle cx="-30" cy="55" r="4"/><circle cx="-60" cy="5" r="5"/><circle cx="-55" cy="-30" r="4"/></g>
+    <g stroke="#cfe0a0" stroke-width="5" fill="none" stroke-linecap="round">
+      <path d="M0 0 Q20 -50 30 -95"/><path d="M0 0 Q-20 -50 -30 -95"/><path d="M0 0 Q60 0 92 -20"/>
+      <path d="M0 0 Q-60 0 -92 -20"/><path d="M0 0 Q30 40 50 80"/><path d="M0 0 Q-30 40 -50 80"/></g>
+    <g stroke="#a8461a" stroke-width="14" stroke-linecap="round">
+      <path d="M18 -100 L42 -90"/><path d="M-18 -100 L-42 -90"/><path d="M90 -32 L96 -8"/>
+      <path d="M-90 -32 L-96 -8"/><path d="M40 86 L60 74"/><path d="M-40 86 L-60 74"/></g>
+    <circle r="10" fill="#8aa83a" stroke="none"/>
+  </g>
+</svg>

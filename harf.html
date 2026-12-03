@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Harf Lilyumları</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  body { height: 100vh; height: 100dvh; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .stage { position: fixed; top: env(safe-area-inset-top); right: env(safe-area-inset-right);
+           bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); touch-action: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .back { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 12px);
+          color: #bbb; text-decoration: none; font-size: 14px; opacity: .7; z-index: 2; padding: 6px 8px; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← Buketler</a>
+<div class="stage" id="stage"><canvas id="c" role="img" aria-label="Karakterlerden oluşan karışık lilyum buketi"></canvas></div>
+
+<script src="lily.js"></script>
+<script>
+'use strict';
+// ===================== AYARLAR =====================
+const CONFIG = {
+  seed: 11,                 // değiştirince yeni buket üretilir
+  lilyCount: 11,            // lilyum sayısı (9-12 önerilir)
+  mix: ['kirmizi', 'stargazer', 'asya', 'casablanca', 'bordo'], // lilyum türleri (sırayla dağıtılır)
+  budCount: 5,              // tomurcuk
+  roseCount: 2,             // karışık buket için gül
+  daisyCount: 3,            // papatya
+  gypCount: 5,              // cipsofil dalı
+  maxCells: 36000,          // karakter ızgarası üst sınırı (telefonda performans için)
+  minCell: 6,               // en küçük karakter yüksekliği (CSS px)
+  speed: 1,                 // animasyon hızı
+  starCount: 60,            // arka plan yıldızları
+  changeRate: 0.004         // her karede karakteri değişen oran (matrix hissi)
+};
+// Parlaklık seviyelerine göre karakter kümeleri (koyudan parlağa)
+const LEVELS = ['.,`\'', ':;-~', '+=*ir', 'xoscv', '#%kaz&', '@MWB8Q'];
+const MARKS = 'X%&$#';      // orta çizgi ve benek bölgeleri için ayrı karakterler
+// ===================================================
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- Buket kompozisyonu (tasarım alanı 1000 x 1100, seed'li) ----------
+function composeBouquet() {
+  const R = Lily.rng(CONFIG.seed), items = [], heads = [], stems = [], leaves = [];
+  const C = [500, 420], BIND = [500, 900], placed = [];
+  const place = (n, minD, rx, ry) => {
+    const out = [];
+    for (let k = 0; out.length < n && k < 5000; k++) {
+      const p = [C[0] + R.range(-rx, rx), C[1] + R.range(-ry, ry)];
+      if (((p[0] - C[0]) / rx) ** 2 + ((p[1] - C[1]) / ry) ** 2 > 1) continue;
+      if (placed.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < (minD + q[2]) / 2)) continue;
+      placed.push([p[0], p[1], minD]); out.push(p);
+    }
+    return out;
+  };
+  const outward = (p) => Math.atan2(p[0] - C[0], -(p[1] - C[1] - 150));
+  const add = (r, size) => { heads.push({ items: r.items, size }); stems.push(r.attach); };
+  // Lilyumlar: farklı açılar (önden / 3/4 / yandan), farklı türler
+  place(CONFIG.lilyCount, 175, 340, 320).forEach((p, i) => {
+    const v = (i + Math.floor(R() * 3)) % 3, size = R.range(95, 125);
+    add(Lily.drawLily({ x: p[0], y: p[1], size, palette: CONFIG.mix[i % CONFIG.mix.length], seed: Math.floor(R() * 1e9),
+      tilt: v === 0 ? R.range(0.05, 0.3) : v === 1 ? R.range(0.55, 0.9) : R.range(1.05, 1.35),
+      roll: v === 0 ? R.range(-1, 1) : outward(p) * 0.8 + R.range(-0.2, 0.2) }), size);
+  });
+  place(CONFIG.roseCount, 120, 300, 280).forEach(p => {
+    const size = R.range(48, 58);
+    add(Lily.drawRose({ x: p[0], y: p[1], size, tilt: R.range(0.2, 0.6), roll: R.range(-1, 1), color: R.pick(['#c2304a', '#e8798f']), seed: Math.floor(R() * 1e9) }), size);
+  });
+  place(CONFIG.daisyCount, 80, 330, 320).forEach(p => {
+    add(Lily.drawDaisy({ x: p[0], y: p[1], size: 34, tilt: R.range(0.1, 0.5), roll: R.range(-1, 1), seed: Math.floor(R() * 1e9) }), 34);
+  });
+  place(CONFIG.budCount, 80, 380, 370).forEach((p, i) => {
+    const size = R.range(65, 80);
+    add(Lily.drawLily({ x: p[0], y: p[1], size, palette: CONFIG.mix[i % CONFIG.mix.length], open: i % 2 ? 0.3 : 0,
+      tilt: R.range(1.2, 1.45), roll: outward(p) * 0.7, seed: Math.floor(R() * 1e9) }), size);
+  });
+  const gyp = [];
+  for (let i = 0; i < CONFIG.gypCount; i++) {
+    const side = i % 2 ? 1 : -1, x = C[0] + side * R.range(60, 300), y = R.range(330, 700);
+    const g = Lily.drawGyp(x, y, -Math.PI / 2 + side * R.range(0.4, 1), R.range(110, 160), Math.floor(R() * 1e9));
+    gyp.push(...g.items); stems.push(g.attach);
+  }
+  // Saplar: hepsi aşağıda bir noktada toplanır; lilyum yaprakları sap boyunca
+  stems.sort((a, b) => a[0] - b[0]).forEach((e, i, all) => {
+    const n = all.length, bx = BIND[0] + (i - (n - 1) / 2) * 3, x0 = BIND[0] + (i - (n - 1) / 2) * 7;
+    const cx = bx + (e[0] - bx) * 0.2, cy = BIND[1] - (BIND[1] - e[1]) * 0.55;
+    items.push({ d: `M${x0} 1090 L${bx} ${BIND[1]} Q${cx} ${cy} ${e[0]} ${e[1]}`, stroke: Lily.GREEN.stem, sw: 7 });
+    for (let k = 0; k < (i % 2 ? 1 : 0); k++) {
+      const t = R.range(0.15, 0.6), q = (a, b, c) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+      const tx = 2 * (1 - t) * (cx - bx) + 2 * t * (e[0] - cx), ty = 2 * (1 - t) * (cy - BIND[1]) + 2 * t * (e[1] - cy), side = i % 4 === 1 ? 1 : -1;
+      leaves.push(...Lily.drawLilyLeaf(q(bx, cx, e[0]), q(BIND[1], cy, e[1]), Math.atan2(ty, tx) + side * R.range(0.4, 0.8), R.range(90, 130), R.range(9, 12), side * 0.3));
+    }
+  });
+  items.push(...leaves, ...gyp);
+  heads.sort((a, b) => a.size - b.size).forEach(h => items.push(...h.items)); // büyükler en önde
+  return items;
+}
+const BOUQUET = composeBouquet();
+
+// ---------- Izgara + parçacıklar ----------
+let W = 0, H = 0, dpr = 1, cw = 8, ch = 8, parts = [], stars = [];
+function rebuild() {
+  const rect = cv.getBoundingClientRect();
+  W = Math.max(1, rect.width); H = Math.max(1, rect.height);
+  dpr = Math.min(devicePixelRatio || 1, 2);   // telefonda keskin ama aşırı yük olmadan
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  // Hücre boyutu ekrana göre ölçeklenir → hücre sayısı CONFIG.maxCells'i aşmaz
+  ch = Math.max(CONFIG.minCell, Math.sqrt(W * H / (0.6 * CONFIG.maxCells)));
+  cw = ch * 0.6;
+  const cols = Math.ceil(W / cw), rows = Math.ceil(H / ch);
+  const s = Math.min(W * 0.96 / 1000, H * 0.94 / 1100), ox = (W - 1000 * s) / 2, oy = (H - 1100 * s) / 2;
+
+  // 1) Lilyumları görünmeyen canvas'a gerçekçi çiz (degrade, orta çizgi, benekler, ercikler)
+  //    Canvas çözünürlüğü = ızgara: her piksel bir karakter hücresi.
+  const off = document.createElement('canvas'); off.width = cols; off.height = rows;
+  const o = off.getContext('2d', { willReadFrequently: true });
+  o.setTransform(s / cw, 0, 0, s / ch, ox / cw, oy / ch);
+  Lily.renderCanvas(o, BOUQUET);
+  const img = o.getImageData(0, 0, cols, rows).data;
+  // 2) Aynı çizimi maske olarak: işaret bölgeleri (orta çizgi/benek) beyaz, gerisi siyah
+  o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, cols, rows);
+  o.setTransform(s / cw, 0, 0, s / ch, ox / cw, oy / ch);
+  Lily.renderCanvas(o, BOUQUET, '#000', '#fff');
+  const mask = o.getImageData(0, 0, cols, rows).data;
+
+  // 3) Örnekleme: hücre rengi = karakter rengi, parlaklık = karakter seçimi
+  const R = Lily.rng(CONFIG.seed + 1);
+  parts = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const i = (y * cols + x) * 4, a = img[i + 3] / 255;
+    if (a < 0.12) continue;
+    let r = img[i], g = img[i + 1], b = img[i + 2];
+    const isMark = mask[i] > 120 && mask[i + 3] > 80;
+    const v = Math.max(r, g, b) / 255 * Math.min(1, a * 1.3);
+    // Koyu benekler siyah zeminde kaybolmasın diye hafif aydınlat
+    const boost = isMark ? 1.5 : (Math.max(r, g, b) < 110 ? 1.8 : 1.2);
+    r = Math.min(255, r * boost + 10); g = Math.min(255, g * boost + 10); b = Math.min(255, b * boost + 10);
+    const level = Math.min(5, Math.floor(v * 6));
+    const set = isMark ? MARKS : LEVELS[level];
+    const hx = (x + 0.5) * cw, hy = (y + 0.5) * ch;
+    const start = reduceMotion ? [hx, hy] : [R() * W, R() * H];
+    parts.push({ hx, hy, x: start[0], y: start[1], vx: 0, vy: 0, set, c: set[Math.floor(R() * set.length)],
+      col: `rgb(${r | 0},${g | 0},${b | 0})`, a: 0.7 + 0.3 * Math.min(1, a), ph: R() * 6.28, delay: R() * 1.4 });
+  }
+  stars = [];
+  for (let k = 0; k < CONFIG.starCount; k++) stars.push({ x: R() * W, y: R() * H, r: R.range(0.4, 1.3), ph: R() * 6.28 });
+  t = 0;
+}
+
+// ---------- Dokunma: dokunulan yerdeki karakterler dağılır ----------
+const ptr = { x: -1e4, y: -1e4, on: false };
+const stage = document.getElementById('stage');
+function setPtr(e) { const r = cv.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.on = true; }
+stage.addEventListener('pointerdown', setPtr);
+stage.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) setPtr(e); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => stage.addEventListener(ev, () => { ptr.on = false; }));
+
+// ---------- Animasyon döngüsü ----------
+let t = 0, last = 0, raf = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  t += dt * CONFIG.speed;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  // Soluk yıldızlar
+  ctx.fillStyle = '#cfd6ff';
+  for (const s of stars) { ctx.globalAlpha = 0.15 + 0.2 * Math.sin(t * 0.8 + s.ph) ** 2; ctx.fillRect(s.x, s.y, s.r, s.r); }
+
+  const rad = Math.max(50, Math.min(W, H) * 0.13), rad2 = rad * rad, move = !reduceMotion;
+  ctx.font = `${ch.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const p of parts) {
+    if (move) {
+      // Yay kuvveti: karakter yerine akar (gecikmeli başlar → akış hissi)
+      if (t > p.delay) { p.vx += (p.hx - p.x) * 0.045; p.vy += (p.hy - p.y) * 0.045; }
+      if (ptr.on) {
+        const dx = p.x - ptr.x, dy = p.y - ptr.y, d2 = dx * dx + dy * dy;
+        if (d2 < rad2 && d2 > 0.01) { const d = Math.sqrt(d2), f = (1 - d / rad) * 6; p.vx += dx / d * f; p.vy += dy / d * f; }
+      }
+      p.vx *= 0.84; p.vy *= 0.84; p.x += p.vx; p.y += p.vy;
+    }
+    // Titreşim + yavaş parlama dalgası
+    const glow = move ? 0.82 + 0.18 * Math.sin(t * 2 + p.ph) + 0.12 * Math.sin(t * 0.9 - p.hy * 0.012) : 1;
+    ctx.globalAlpha = Math.min(1, p.a * glow);
+    ctx.fillStyle = p.col;
+    ctx.fillText(p.c, move ? p.x + Math.sin(t * 7 + p.ph) * 0.35 : p.x, p.y);
+  }
+  // Rastgele karakter değişimleri (sakin "matrix" hissi)
+  const n = Math.ceil(parts.length * CONFIG.changeRate * (reduceMotion ? 0.2 : 1));
+  for (let k = 0; k < n && parts.length; k++) { const p = parts[(Math.random() * parts.length) | 0]; p.c = p.set[(Math.random() * p.set.length) | 0]; }
+  ctx.globalAlpha = 1;
+  raf = requestAnimationFrame(frame);
+}
+function run() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); }
+// Sekme arka plandayken durdur
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else run(); });
+// Döndürme / yeniden boyutlanma → ızgarayı yeniden hesapla
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { rebuild(); run(); }, 150); });
+
+rebuild(); run();
+</script>
+</body>
+</html>

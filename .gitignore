@@ -1,0 +1,7 @@
+# Yerel araçlar / sistem dosyaları
+.omc/
+.claude/
+qr.html
+Thumbs.db
+desktop.ini
+.DS_Store

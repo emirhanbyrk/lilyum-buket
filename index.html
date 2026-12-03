@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9e3b4f">
+<title>Lilyum Buketleri</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  /* Renk paleti */
+  :root { --bg: #2a0e16; --card: #3b1621; --ink: #f6e7d8; --muted: #c9a7b0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; }
+  body { min-height: 100vh; min-height: 100dvh;
+         padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 16px)
+                  calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px); }
+  h1 { font-weight: 300; letter-spacing: .04em; text-align: center; margin: 8px 0 4px; }
+  p.sub { text-align: center; color: var(--muted); margin: 0 0 24px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); max-width: 760px; margin: 0 auto; }
+  a.card { display: block; text-decoration: none; color: inherit; background: var(--card); border-radius: 16px; overflow: hidden;
+           transition: transform .2s; }
+  a.card:hover, a.card:focus-visible { transform: translateY(-3px); }
+  .prev { height: 220px; display: grid; place-items: center; overflow: hidden; }
+  html, body { overflow-x: hidden; }
+  .prev img { width: 120px; height: 120px; }
+  .z .prev { background: #9e3b4f; }
+  .h .prev { background: #000; font: 11px/1.05 ui-monospace, Menlo, Consolas, monospace; color: #ff6a8a; white-space: pre; }
+  .info { padding: 14px 16px 18px; }
+  .info h2 { margin: 0 0 4px; font-size: 18px; font-weight: 500; }
+  .info span { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>Lilyum Buketleri</h1>
+  <p class="sub">Kodla çizilen, animasyonlu buketler</p>
+  <div class="grid">
+    <a class="card z" href="zarif.html">
+      <div class="prev"><img src="icon.svg" alt=""></div>
+      <div class="info"><h2>Zarif Lilyum</h2><span>Beyaz Casa Blanca lilyumları, SVG çizim animasyonu</span></div>
+    </a>
+    <a class="card h" href="harf.html">
+      <div class="prev" aria-hidden="true">     .%@.     .%@.
+      :@@@%. .%@@@:
+  .:%@@@@@%:%@@@@@%:.
+    '*%@@@%:%@@@%*'
+ .%@@@@@%:x:%@@@@@%.
+    '*%@@*' '*@@%*'
+       '%@'  '@%'
+           ||
+          /||\</div>
+      <div class="info"><h2>Harf Lilyumları</h2><span>Karakterlerden oluşan karışık buket, dokununca dağılır</span></div>
+    </a>
+  </div>
+</body>
+</html>
