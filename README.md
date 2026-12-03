@@ -4,7 +4,7 @@ Kodla çizilen, animasyonlu lilyum buketleri. Saf HTML + CSS + JavaScript; build
 
 | Dosya | İçerik |
 |---|---|
-| `index.html` | **Zarif Lilyum** (açılış sayfası): SVG, beyaz Casa Blanca lilyumları, çizim/açılma animasyonu. Sol üstteki buton harf sayfasına geçer |
+| `index.html` | **Zarif Lilyum** (açılış sayfası): SVG, çoğunluğu pembe (Stargazer) lilyumlar, çizim/açılma animasyonu. Sol üstteki buton harf sayfasına geçer |
 | `harf.html` | **Harf Lilyumları**: Canvas, harflerden oluşan karışık lilyum buketi; dokununca dağılır |
 | `lily.js` | Ortak çiçek geometrisi: `drawLily` (lilyum), `drawLilyLeaf`, `drawDaisy`, `drawRose`, `drawGyp` |
 
@@ -18,7 +18,7 @@ Tarayıcıda `http://localhost:8080` adresini açın. Telefondan açmak için bi
 
 ## Ayarlar (her sayfanın en üstündeki `CONFIG`)
 
-- **Lilyum türü/rengi**: `index.html` → `palette: 'casablanca'`; `harf.html` → `mix: [...]` listesi.
+- **Lilyum türü/rengi**: `index.html` ve `harf.html` → `mix: [...]` listesi (türler sırayla dağıtılır).
   Türler: `stargazer`, `casablanca`, `asya`, `kirmizi`, `bordo` (renkleri `lily.js` içindeki `PALETTES`'te).
 - **Sayılar**: `lilyCount`, `budCount`, `daisyCount`, `roseCount`, `gypCount`.
 - **Yeni buket**: `seed` değerini değiştirin (aynı seed hep aynı buketi üretir).
@@ -28,7 +28,7 @@ Tarayıcıda `http://localhost:8080` adresini açın. Telefondan açmak için bi
 ## Yeni buket sayfası eklemek
 
 1. `index.html` ya da `harf.html` dosyasını kopyalayıp yeniden adlandırın (ör. `pembe.html`).
-2. `CONFIG`'i değiştirin (ör. `palette: 'stargazer'`, başka bir `seed`).
+2. `CONFIG`'i değiştirin (ör. `mix: ['asya']`, başka bir `seed`).
 3. Sol üstteki butona benzer bir bağlantı ekleyin: `<a class="back" href="pembe.html">Pembe</a>`.
 
 Yeni bir lilyum rengi için `lily.js` → `PALETTES` içine bir satır ekleyin.

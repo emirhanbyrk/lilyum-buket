@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#9e3b4f">
-<meta name="description" content="Kodla çizilen, animasyonlu beyaz lilyum buketi.">
+<meta name="description" content="Kodla çizilen, animasyonlu pembe lilyum buketi.">
 <title>Zarif Lilyum</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
@@ -30,7 +30,7 @@
 <a class="back" href="harf.html">✦ Harf lilyumları</a>
 <div class="stage" id="stage">
   <svg id="pollen" aria-hidden="true"></svg>
-  <svg id="art" viewBox="0 0 600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Beyaz lilyum buketi">
+  <svg id="art" viewBox="0 0 600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pembe ve beyaz lilyum buketi">
     <g id="bouquet"><g id="stems"></g><g id="leaves"></g><g id="heads"></g><g id="bow"></g></g>
   </svg>
 </div>
@@ -46,7 +46,8 @@ const CONFIG = {
   budCount: 3,             // tomurcuk sayısı (birkaçı yarı açık)
   daisyCount: 3,           // karışık buket için papatya
   gypCount: 4,             // cipsofil (gelin duvağı) dalı
-  palette: 'casablanca',   // stargazer | casablanca | asya | kirmizi | bordo
+  mix: ['stargazer', 'stargazer', 'casablanca'], // lilyum türleri sırayla dağıtılır (çoğunluk pembe)
+                           // türler: stargazer | casablanca | asya | kirmizi | bordo
   ribbon: '#f3e6cf',       // kurdele rengi
   leaf: { leaf: '#5f9a3e', leafLight: '#9fcb6a', vein: '#d4ecb0', line: '#3e6e2a' }, // açık yeşil yapraklar
   speed: 1,                // animasyon hızı (2 = iki kat hızlı)
@@ -84,13 +85,13 @@ const views = ['front', 'three', 'side'];
 place(CONFIG.lilyCount, 150, [160, 110, 440, 590]).forEach((p, i) => {
   const v = views[(i + Math.floor(R() * 3)) % 3];
   const out = Math.atan2(p[0] - CENTER[0], -(p[1] - CENTER[1]));
-  flowers.push({ kind: 'lily', x: p[0], y: p[1], size: R.range(88, 108),
+  flowers.push({ kind: 'lily', palette: CONFIG.mix[i % CONFIG.mix.length], x: p[0], y: p[1], size: R.range(88, 108),
     tilt: v === 'front' ? R.range(0.05, 0.3) : v === 'three' ? R.range(0.6, 0.9) : R.range(1.1, 1.35),
     roll: v === 'front' ? R.range(-1, 1) : out * 0.8 + R.range(-0.2, 0.2), target: 1, seed: Math.floor(R() * 1e9) });
 });
 place(CONFIG.budCount, 80, [180, 60, 420, 600]).forEach((p, i) => {
   const out = Math.atan2(p[0] - CENTER[0], -(p[1] - CENTER[1]));
-  flowers.push({ kind: 'lily', bud: true, x: p[0], y: p[1], size: R.range(62, 78), tilt: R.range(1.25, 1.45),
+  flowers.push({ kind: 'lily', bud: true, palette: CONFIG.mix[i % CONFIG.mix.length], x: p[0], y: p[1], size: R.range(62, 78), tilt: R.range(1.25, 1.45),
     roll: out * 0.7 + R.range(-0.15, 0.15), target: i % 2 ? 0.3 : 0, seed: Math.floor(R() * 1e9) });
 });
 place(CONFIG.daisyCount, 70, [180, 200, 420, 620]).forEach(p => {
@@ -106,7 +107,7 @@ for (let i = 0; i < CONFIG.gypCount; i++) {
 function headItems(f, open, grow) {
   const o = { x: f.x, y: f.y, size: f.size, tilt: f.tilt, roll: f.roll, open, grow, seed: f.seed };
   if (f.kind === 'daisy') return Lily.drawDaisy(o);
-  return Lily.drawLily(Object.assign(o, { palette: CONFIG.palette }));
+  return Lily.drawLily(Object.assign(o, { palette: f.palette }));
 }
 
 // ---------- SVG sahnesini kur ----------
