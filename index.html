@@ -4,55 +4,252 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#9e3b4f">
-<title>Lilyum Buketleri</title>
-<link rel="manifest" href="manifest.json">
+<title>Zarif Lilyum</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  /* Renk paleti */
-  :root { --bg: #2a0e16; --card: #3b1621; --ink: #f6e7d8; --muted: #c9a7b0; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; }
-  body { min-height: 100vh; min-height: 100dvh;
-         padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 16px)
-                  calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px); }
-  h1 { font-weight: 300; letter-spacing: .04em; text-align: center; margin: 8px 0 4px; }
-  p.sub { text-align: center; color: var(--muted); margin: 0 0 24px; }
-  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); max-width: 760px; margin: 0 auto; }
-  a.card { display: block; text-decoration: none; color: inherit; background: var(--card); border-radius: 16px; overflow: hidden;
-           transition: transform .2s; }
-  a.card:hover, a.card:focus-visible { transform: translateY(-3px); }
-  .prev { height: 220px; display: grid; place-items: center; overflow: hidden; }
-  html, body { overflow-x: hidden; }
-  .prev img { width: 120px; height: 120px; }
-  .z .prev { background: #9e3b4f; }
-  .h .prev { background: #000; font: 11px/1.05 ui-monospace, Menlo, Consolas, monospace; color: #ff6a8a; white-space: pre; }
-  .info { padding: 14px 16px 18px; }
-  .info h2 { margin: 0 0 4px; font-size: 18px; font-weight: 500; }
-  .info span { color: var(--muted); font-size: 14px; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9e3b4f; }
+  body { height: 100vh; height: 100dvh; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  /* Çentik ve alt çubuk için safe-area boşlukları */
+  .stage { position: fixed; top: env(safe-area-inset-top); right: env(safe-area-inset-right);
+           bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); touch-action: manipulation; cursor: pointer; }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* Sol üstteki geçiş butonu → harf lilyumları */
+  .back { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 12px);
+          z-index: 2; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.14);
+          border: 1px solid rgba(255,255,255,.3); color: #fff6ec; text-decoration: none; font-size: 14px; }
+  .hint { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 8px); width: 100%; text-align: center;
+          color: #f6e7d8; opacity: .45; font-size: 12px; pointer-events: none; }
 </style>
 </head>
 <body>
-  <h1>Lilyum Buketleri</h1>
-  <p class="sub">Kodla çizilen, animasyonlu buketler</p>
-  <div class="grid">
-    <a class="card z" href="zarif.html">
-      <div class="prev"><img src="icon.svg" alt=""></div>
-      <div class="info"><h2>Zarif Lilyum</h2><span>Beyaz Casa Blanca lilyumları, SVG çizim animasyonu</span></div>
-    </a>
-    <a class="card h" href="harf.html">
-      <div class="prev" aria-hidden="true">     .%@.     .%@.
-      :@@@%. .%@@@:
-  .:%@@@@@%:%@@@@@%:.
-    '*%@@@%:%@@@%*'
- .%@@@@@%:x:%@@@@@%.
-    '*%@@*' '*@@%*'
-       '%@'  '@%'
-           ||
-          /||\</div>
-      <div class="info"><h2>Harf Lilyumları</h2><span>Karakterlerden oluşan karışık buket, dokununca dağılır</span></div>
-    </a>
-  </div>
+<a class="back" href="harf.html">✦ Harf lilyumları</a>
+<div class="stage" id="stage">
+  <svg id="pollen" aria-hidden="true"></svg>
+  <svg id="art" viewBox="0 0 600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Beyaz lilyum buketi">
+    <g id="bouquet"><g id="stems"></g><g id="leaves"></g><g id="heads"></g><g id="bow"></g></g>
+  </svg>
+</div>
+<div class="hint">Dokun: baştan başlat</div>
+
+<script src="lily.js"></script>
+<script>
+'use strict';
+// ===================== AYARLAR =====================
+const CONFIG = {
+  seed: 7,                 // değiştirince yeni buket üretilir
+  lilyCount: 6,            // açık lilyum sayısı (5-7 önerilir)
+  budCount: 3,             // tomurcuk sayısı (birkaçı yarı açık)
+  daisyCount: 3,           // karışık buket için papatya
+  gypCount: 4,             // cipsofil (gelin duvağı) dalı
+  palette: 'casablanca',   // stargazer | casablanca | asya | kirmizi | bordo
+  ribbon: '#f3e6cf',       // kurdele rengi
+  leaf: { leaf: '#5f9a3e', leafLight: '#9fcb6a', vein: '#d4ecb0', line: '#3e6e2a' }, // açık yeşil yapraklar
+  speed: 1,                // animasyon hızı (2 = iki kat hızlı)
+  pollenCount: 30,         // arka plandaki parıltı sayısı
+  sway: 1                  // rüzgâr salınım şiddeti
+};
+// ===================================================
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const $ = (id) => document.getElementById(id);
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const ease = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- Buket düzeni (seed'li rastgele) ----------
+const R = Lily.rng(CONFIG.seed);
+const BIND = [300, 745];         // kurdele noktası
+const CENTER = [300, 560];       // çiçeklerin "dışarı baktığı" merkez
+const placed = [];
+function place(n, minD, box) {
+  const out = [];
+  for (let tries = 0; out.length < n && tries < 4000; tries++) {
+    const p = [R.range(box[0], box[2]), R.range(box[1], box[3])];
+    // Dar, uzun buket: elips içinde kalsın
+    const ex = (p[0] - 300) / 150, ey = (p[1] - 360) / 250;
+    if (ex * ex + ey * ey > 1) continue;
+    if (placed.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < (minD + q[2]) / 2)) continue;
+    placed.push([p[0], p[1], minD]); out.push(p);
+  }
+  return out;
+}
+const flowers = [];
+const views = ['front', 'three', 'side'];
+place(CONFIG.lilyCount, 150, [160, 110, 440, 590]).forEach((p, i) => {
+  const v = views[(i + Math.floor(R() * 3)) % 3];
+  const out = Math.atan2(p[0] - CENTER[0], -(p[1] - CENTER[1]));
+  flowers.push({ kind: 'lily', x: p[0], y: p[1], size: R.range(88, 108),
+    tilt: v === 'front' ? R.range(0.05, 0.3) : v === 'three' ? R.range(0.6, 0.9) : R.range(1.1, 1.35),
+    roll: v === 'front' ? R.range(-1, 1) : out * 0.8 + R.range(-0.2, 0.2), target: 1, seed: Math.floor(R() * 1e9) });
+});
+place(CONFIG.budCount, 80, [180, 60, 420, 600]).forEach((p, i) => {
+  const out = Math.atan2(p[0] - CENTER[0], -(p[1] - CENTER[1]));
+  flowers.push({ kind: 'lily', bud: true, x: p[0], y: p[1], size: R.range(62, 78), tilt: R.range(1.25, 1.45),
+    roll: out * 0.7 + R.range(-0.15, 0.15), target: i % 2 ? 0.3 : 0, seed: Math.floor(R() * 1e9) });
+});
+place(CONFIG.daisyCount, 70, [180, 200, 420, 620]).forEach(p => {
+  flowers.push({ kind: 'daisy', x: p[0], y: p[1], size: R.range(26, 34), tilt: R.range(0.1, 0.6), roll: R.range(-1, 1), target: 1, seed: Math.floor(R() * 1e9) });
+});
+const gyps = [];
+for (let i = 0; i < CONFIG.gypCount; i++) {
+  const side = i % 2 ? 1 : -1;
+  gyps.push({ x: 300 + side * R.range(40, 110), y: R.range(330, 600), ang: -Math.PI / 2 + side * R.range(0.3, 0.8), len: R.range(90, 130), seed: Math.floor(R() * 1e9) });
+}
+
+// Bir çiçeğin anlık parça listesi (open/grow animasyon değerleriyle)
+function headItems(f, open, grow) {
+  const o = { x: f.x, y: f.y, size: f.size, tilt: f.tilt, roll: f.roll, open, grow, seed: f.seed };
+  if (f.kind === 'daisy') return Lily.drawDaisy(o);
+  return Lily.drawLily(Object.assign(o, { palette: CONFIG.palette }));
+}
+
+// ---------- SVG sahnesini kur ----------
+const stems = [];
+function build() {
+  ['stems', 'leaves', 'heads', 'bow'].forEach(id => $(id).innerHTML = '');
+  stems.length = 0;
+  const all = flowers.map(f => ({ f, attach: headItems(f, 1, 1).attach })).concat(gyps.map(g => ({ g, attach: [g.x, g.y] })));
+  all.sort((a, b) => a.attach[0] - b.attach[0]);
+  all.forEach((s, i) => {
+    const n = all.length, bx = BIND[0] + (i - (n - 1) / 2) * 2.2, x0 = BIND[0] + (i - (n - 1) / 2) * 5.5 + R.range(-2, 2);
+    const [ex, ey] = s.attach;
+    const cx = bx + (ex - bx) * 0.15, cy = BIND[1] - (BIND[1] - ey) * 0.55;
+    const d = `M${x0.toFixed(1)} 975 L${bx.toFixed(1)} ${BIND[1]} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    const stem = { d, bx, attach: s.attach, phase: R() * 6, leaves: [], f: s.f, g: s.g };
+    stem.path = el('path', { d, fill: 'none', stroke: s.g ? '#6d8f4a' : Lily.GREEN.stem, 'stroke-width': s.g ? 2 : 4.2, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 }, $('stems'));
+    // Lilyum yaprakları: sap boyunca dizilen dar, uzun, mızrak yapraklar
+    if (s.f && s.f.kind === 'lily') {
+      const nl = s.f.bud ? 1 : 2 + Math.floor(R() * 2);
+      for (let k = 0; k < nl; k++) {
+        const t = 0.18 + k * 0.22 + R.range(0, 0.08);
+        const q = (a, b, c) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+        const px = q(bx, cx, ex), py = q(BIND[1], cy, ey);
+        const tx = 2 * (1 - t) * (cx - bx) + 2 * t * (ex - cx), ty = 2 * (1 - t) * (cy - BIND[1]) + 2 * t * (ey - cy);
+        const side = (k % 2 ? 1 : -1);
+        const ang = Math.atan2(ty, tx) + side * R.range(0.35, 0.7);
+        const g = el('g', {}, $('leaves'));
+        g.innerHTML = Lily.renderSVG(Lily.drawLilyLeaf(px, py, ang, R.range(70, 100), R.range(6, 8.5), side * 0.25, 1, CONFIG.leaf));
+        stem.leaves.push({ g, px, py });
+      }
+    }
+    stem.head = el('g', {}, $('heads'));
+    if (s.g) stem.head.innerHTML = Lily.renderSVG(Lily.drawGyp(s.g.x, s.g.y, s.g.ang, s.g.len, s.g.seed).items);
+    stems.push(stem);
+  });
+  // Başlarda büyük lilyumlar en önde dursun
+  stems.slice().sort((a, b) => (a.f ? a.f.size : 0) - (b.f ? b.f.size : 0)).forEach(s => $('heads').appendChild(s.head));
+  drawBow();
+}
+
+// Kurdele / fiyonk (krem rengi)
+function drawBow() {
+  const [x, y] = BIND, c = CONFIG.ribbon, dk = Lily.shade(c, 0.82), ln = Lily.shade(c, 0.62);
+  $('bow').innerHTML = `
+    <path d="M${x - 6} ${y + 8} C${x - 30} ${y + 60} ${x - 40} ${y + 110} ${x - 48} ${y + 150} L${x - 34} ${y + 140} L${x - 26} ${y + 156} C${x - 20} ${y + 110} ${x - 8} ${y + 60} ${x + 4} ${y + 10}Z" fill="${dk}" stroke="${ln}" stroke-width="1"/>
+    <path d="M${x + 6} ${y + 8} C${x + 26} ${y + 55} ${x + 32} ${y + 100} ${x + 44} ${y + 140} L${x + 30} ${y + 132} L${x + 24} ${y + 148} C${x + 16} ${y + 100} ${x + 6} ${y + 60} ${x - 4} ${y + 10}Z" fill="${c}" stroke="${ln}" stroke-width="1"/>
+    <rect x="${x - 30}" y="${y - 9}" width="60" height="18" rx="4" fill="${c}" stroke="${ln}" stroke-width="1"/>
+    <path d="M${x} ${y} C${x - 30} ${y - 45} ${x - 78} ${y - 30} ${x - 62} ${y + 2} C${x - 52} ${y + 22} ${x - 22} ${y + 12} ${x} ${y}Z" fill="${c}" stroke="${ln}" stroke-width="1"/>
+    <path d="M${x} ${y} C${x + 30} ${y - 45} ${x + 78} ${y - 30} ${x + 62} ${y + 2} C${x + 52} ${y + 22} ${x + 22} ${y + 12} ${x} ${y}Z" fill="${c}" stroke="${ln}" stroke-width="1"/>
+    <path d="M${x - 8} ${y - 4} C${x - 30} ${y - 26} ${x - 52} ${y - 20} ${x - 50} ${y - 4}" fill="none" stroke="${dk}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M${x + 8} ${y - 4} C${x + 30} ${y - 26} ${x + 52} ${y - 20} ${x + 50} ${y - 4}" fill="none" stroke="${dk}" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="${x}" cy="${y}" rx="10" ry="11" fill="${dk}" stroke="${ln}" stroke-width="1"/>`;
+}
+
+// ---------- Zaman çizelgesi (saniye; CONFIG.speed ile ölçeklenir) ----------
+const TL = {};
+function timeline() {
+  stems.forEach((s, i) => { s.t0 = 0.12 * i; s.t1 = s.t0 + 1.4; });
+  let j = 0; stems.forEach(s => s.leaves.forEach(l => { l.t0 = 0.9 + 0.12 * j++; }));
+  let k = 0;
+  stems.forEach(s => {
+    s.appear = s.t1;                                  // tomurcuk belirir
+    if (s.f) { s.bloom = 2.6 + 0.35 * k++ * (s.f.bud ? 0.5 : 1); } // tomurcuktan çiçeğe dönüş
+  });
+  TL.end = Math.max(...stems.map(s => (s.bloom || 0) + 2.4), 3) ;
+  TL.bow = TL.end - 0.6;
+  TL.done = TL.bow + 0.8;
+}
+
+// ---------- Animasyon döngüsü ----------
+let t = 0, last = 0, raf = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  t += dt * CONFIG.speed;
+  render(reduceMotion ? 1e6 : t, now / 1000);
+  // Hareket azaltılmışsa ilk kareden sonra dur
+  if (!reduceMotion) raf = requestAnimationFrame(frame);
+}
+function render(t, wall) {
+  const swayAmp = ease((t - TL.done) / 1.5) * CONFIG.sway * (reduceMotion ? 0 : 1);
+  // Bütün buket alttan hafifçe sallanır
+  $('bouquet').setAttribute('transform', `rotate(${(swayAmp * 0.8 * Math.sin(wall * 0.7)).toFixed(3)} 300 980)`);
+  for (const s of stems) {
+    s.path.setAttribute('stroke-dashoffset', (1 - ease((t - s.t0) / (s.t1 - s.t0))).toFixed(4));
+    const rot = `rotate(${(swayAmp * 1.3 * Math.sin(wall * 1.1 + s.phase)).toFixed(3)} ${s.bx.toFixed(1)} ${BIND[1]})`;
+    s.path.setAttribute('transform', rot);
+    for (const l of s.leaves) {
+      const g = ease((t - l.t0) / 0.6);
+      l.g.setAttribute('transform', `${rot} translate(${l.px} ${l.py}) scale(${g.toFixed(3)}) translate(${-l.px} ${-l.py})`);
+    }
+    // Baş: önce tomurcuk olarak belirir, sonra açılır
+    const a = ease((t - s.appear) / 0.5);
+    const [ax, ay] = s.attach;
+    s.head.setAttribute('transform', `${rot} translate(${ax} ${ay}) scale(${a.toFixed(3)}) translate(${-ax} ${-ay})`);
+    s.head.setAttribute('opacity', a.toFixed(3));
+    if (s.f) {
+      const open = s.f.target * clamp01((t - s.bloom) / 1.8);
+      const grow = s.f.target === 1 ? ease((t - s.bloom - 1.5) / 0.8) : 0; // en son ercikler uzar
+      const key = open.toFixed(3) + '/' + grow.toFixed(3);
+      if (key !== s.key && a > 0) { s.key = key; s.head.innerHTML = Lily.renderSVG(headItems(s.f, open, grow).items); }
+    }
+  }
+  const b = ease((t - TL.bow) / 0.7);
+  $('bow').setAttribute('transform', `translate(300 ${BIND[1]}) scale(${(0.6 + 0.4 * b).toFixed(3)}) translate(-300 ${-BIND[1]})`);
+  $('bow').setAttribute('opacity', b.toFixed(3));
+  pollenStep(wall);
+}
+
+// ---------- Arka planda süzülen polen/parıltı noktaları ----------
+const pollen = [];
+function pollenInit() {
+  const svg = $('pollen'), w = svg.clientWidth || innerWidth, h = svg.clientHeight || innerHeight;
+  svg.innerHTML = ''; pollen.length = 0;
+  const P = Lily.rng(CONFIG.seed + 99);
+  for (let i = 0; i < CONFIG.pollenCount; i++) {
+    const p = { x: P() * w, y: P() * h, r: P.range(0.7, 2), v: P.range(6, 16), ph: P() * 6, w, h };
+    p.e = el('circle', { r: p.r, fill: '#fff3d6', opacity: P.range(0.12, 0.4).toFixed(2) }, svg);
+    pollen.push(p);
+  }
+}
+function pollenStep(wall) {
+  for (const p of pollen) {
+    const y = ((p.y - (reduceMotion ? 0 : wall * p.v)) % p.h + p.h) % p.h;
+    const x = p.x + (reduceMotion ? 0 : Math.sin(wall * 0.5 + p.ph) * 12);
+    p.e.setAttribute('cx', x.toFixed(1)); p.e.setAttribute('cy', y.toFixed(1));
+  }
+}
+
+function start() {
+  cancelAnimationFrame(raf);
+  t = 0; last = performance.now();
+  if (location.hash.startsWith('#t=')) t = parseFloat(location.hash.slice(3)) || 0; // test: #t=6 → 6. saniyeye atla
+  raf = requestAnimationFrame(frame);
+}
+// Dokununca/tıklayınca animasyon baştan başlar (mouse + dokunmatik: pointer events)
+$('stage').addEventListener('pointerdown', () => { stems.forEach(s => s.key = ''); start(); });
+// Sekme arka plandayken animasyonu durdur
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cancelAnimationFrame(raf);
+  else if (!reduceMotion) { last = performance.now(); raf = requestAnimationFrame(frame); }
+});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { pollenInit(); if (reduceMotion) render(1e6, 0); }, 150); });
+
+build(); timeline(); pollenInit(); start();
+</script>
 </body>
 </html>

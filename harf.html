@@ -13,12 +13,13 @@
            bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); touch-action: none; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .back { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 12px);
-          color: #bbb; text-decoration: none; font-size: 14px; opacity: .7; z-index: 2; padding: 6px 8px; }
+          z-index: 2; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.1);
+          border: 1px solid rgba(255,255,255,.25); color: #eee; text-decoration: none; font-size: 14px; }
 </style>
 </head>
 <body>
-<a class="back" href="index.html">← Buketler</a>
-<div class="stage" id="stage"><canvas id="c" role="img" aria-label="Karakterlerden oluşan karışık lilyum buketi"></canvas></div>
+<a class="back" href="index.html">✿ Zarif lilyum</a>
+<div class="stage" id="stage"><canvas id="c" role="img" aria-label="Beyza harflerinden oluşan lilyum buketi"></canvas></div>
 
 <script src="lily.js"></script>
 <script>
@@ -33,14 +34,14 @@ const CONFIG = {
   daisyCount: 3,            // papatya
   gypCount: 5,              // cipsofil dalı
   maxCells: 36000,          // karakter ızgarası üst sınırı (telefonda performans için)
-  minCell: 6,               // en küçük karakter yüksekliği (CSS px)
+  minCell: 8,               // en küçük karakter yüksekliği (CSS px)
   speed: 1,                 // animasyon hızı
   starCount: 60,            // arka plan yıldızları
-  changeRate: 0.004         // her karede karakteri değişen oran (matrix hissi)
+  changeRate: 0.004,        // her karede harfi değişen oran (matrix hissi)
+  word: 'beyza',            // buket bu kelimenin harflerinden oluşur; her satır "beyzabeyza..." diye okunur
+  name: 'Beyza',            // buketin altına harflerden yazılan isim ('' = yazma)
+  nameColor: '#ffd9e6'
 };
-// Parlaklık seviyelerine göre karakter kümeleri (koyudan parlağa)
-const LEVELS = ['.,`\'', ':;-~', '+=*ir', 'xoscv', '#%kaz&', '@MWB8Q'];
-const MARKS = 'X%&$#';      // orta çizgi ve benek bölgeleri için ayrı karakterler
 // ===================================================
 
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -115,7 +116,8 @@ function rebuild() {
   ch = Math.max(CONFIG.minCell, Math.sqrt(W * H / (0.6 * CONFIG.maxCells)));
   cw = ch * 0.6;
   const cols = Math.ceil(W / cw), rows = Math.ceil(H / ch);
-  const s = Math.min(W * 0.96 / 1000, H * 0.94 / 1100), ox = (W - 1000 * s) / 2, oy = (H - 1100 * s) / 2;
+  const DH = CONFIG.name ? 1310 : 1100; // tasarım yüksekliği (isim için altta yer)
+  const s = Math.min(W * 0.96 / 1000, H * 0.94 / DH), ox = (W - 1000 * s) / 2, oy = (H - DH * s) / 2;
 
   // 1) Lilyumları görünmeyen canvas'a gerçekçi çiz (degrade, orta çizgi, benekler, ercikler)
   //    Canvas çözünürlüğü = ızgara: her piksel bir karakter hücresi.
@@ -133,25 +135,42 @@ function rebuild() {
   // 3) Örnekleme: hücre rengi = karakter rengi, parlaklık = karakter seçimi
   const R = Lily.rng(CONFIG.seed + 1);
   parts = [];
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const i = (y * cols + x) * 4, a = img[i + 3] / 255;
-    if (a < 0.12) continue;
-    let r = img[i], g = img[i + 1], b = img[i + 2];
-    const isMark = mask[i] > 120 && mask[i + 3] > 80;
-    const v = Math.max(r, g, b) / 255 * Math.min(1, a * 1.3);
-    // Koyu benekler siyah zeminde kaybolmasın diye hafif aydınlat
-    const boost = isMark ? 1.5 : (Math.max(r, g, b) < 110 ? 1.8 : 1.2);
-    r = Math.min(255, r * boost + 10); g = Math.min(255, g * boost + 10); b = Math.min(255, b * boost + 10);
-    const level = Math.min(5, Math.floor(v * 6));
-    const set = isMark ? MARKS : LEVELS[level];
-    const hx = (x + 0.5) * cw, hy = (y + 0.5) * ch;
-    const start = reduceMotion ? [hx, hy] : [R() * W, R() * H];
-    parts.push({ hx, hy, x: start[0], y: start[1], vx: 0, vy: 0, set, c: set[Math.floor(R() * set.length)],
-      col: `rgb(${r | 0},${g | 0},${b | 0})`, a: 0.7 + 0.3 * Math.min(1, a), ph: R() * 6.28, delay: R() * 1.4 });
+  sample(img, mask, cols, rows, cw, ch, 0, R);
+  // 4) İsim: harf şekli okunsun diye daha küçük harflerden oluşan kendi ince ızgarasında
+  if (CONFIG.name) {
+    const nch = Math.max(4.5, ch * 0.5), ncw = nch * 0.6, y0 = oy + 1060 * s;
+    const nc = Math.ceil(W / ncw), nr = Math.ceil(260 * s / nch);
+    const no = document.createElement('canvas'); no.width = nc; no.height = nr;
+    const n = no.getContext('2d', { willReadFrequently: true });
+    n.setTransform(s / ncw, 0, 0, s / nch, ox / ncw, (oy - y0) / nch);
+    n.font = '900 200px "Arial Black", Arial, sans-serif'; n.textAlign = 'center'; n.textBaseline = 'middle';
+    n.fillStyle = CONFIG.nameColor; n.fillText(CONFIG.name, 500, 1195);
+    sample(n.getImageData(0, 0, nc, nr).data, null, nc, nr, ncw, nch, y0, R);
   }
   stars = [];
   for (let k = 0; k < CONFIG.starCount; k++) stars.push({ x: R() * W, y: R() * H, r: R.range(0.4, 1.3), ph: R() * 6.28 });
   t = 0;
+}
+
+// Görüntüyü hücre hücre okuyup parçacık (harf) üretir
+function sample(img, mask, cols, rows, cw, ch, y0, R) {
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const i = (y * cols + x) * 4, a = img[i + 3] / 255;
+    if (a < 0.12) continue;
+    let r = img[i], g = img[i + 1], b = img[i + 2];
+    const isMark = !!mask && mask[i] > 120 && mask[i + 3] > 80;
+    const v = Math.max(r, g, b) / 255 * Math.min(1, a * 1.3);
+    // Koyu benekler siyah zeminde kaybolmasın diye hafif aydınlat
+    const boost = isMark ? 1.5 : (Math.max(r, g, b) < 110 ? 1.8 : 1.2);
+    r = Math.min(255, r * boost + 10); g = Math.min(255, g * boost + 10); b = Math.min(255, b * boost + 10);
+    // Harf: satır boyunca kelime sırayla tekrar eder (b-e-y-z-a); parlak ve işaretli yerlerde BÜYÜK harf
+    const L = CONFIG.word[(x + y) % CONFIG.word.length];
+    const big = isMark || v > 0.6;
+    const hx = (x + 0.5) * cw, hy = y0 + (y + 0.5) * ch;
+    const start = reduceMotion ? [hx, hy] : [R() * W, R() * H];
+    parts.push({ hx, hy, x: start[0], y: start[1], vx: 0, vy: 0, lo: L.toLowerCase(), up: L.toUpperCase(), c: big ? L.toUpperCase() : L.toLowerCase(),
+      col: `rgb(${r | 0},${g | 0},${b | 0})`, a: 0.7 + 0.3 * Math.min(1, a), ph: R() * 6.28, delay: R() * 1.4, fs: ch });
+  }
 }
 
 // ---------- Dokunma: dokunulan yerdeki karakterler dağılır ----------
@@ -174,9 +193,10 @@ function frame(now) {
   for (const s of stars) { ctx.globalAlpha = 0.15 + 0.2 * Math.sin(t * 0.8 + s.ph) ** 2; ctx.fillRect(s.x, s.y, s.r, s.r); }
 
   const rad = Math.max(50, Math.min(W, H) * 0.13), rad2 = rad * rad, move = !reduceMotion;
-  ctx.font = `${ch.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let fs = 0;
   for (const p of parts) {
+    if (p.fs !== fs) { fs = p.fs; ctx.font = `${fs.toFixed(1)}px ui-monospace, Menlo, Consolas, monospace`; } // isim harfleri daha küçük
     if (move) {
       // Yay kuvveti: karakter yerine akar (gecikmeli başlar → akış hissi)
       if (t > p.delay) { p.vx += (p.hx - p.x) * 0.045; p.vy += (p.hy - p.y) * 0.045; }
@@ -192,9 +212,9 @@ function frame(now) {
     ctx.fillStyle = p.col;
     ctx.fillText(p.c, move ? p.x + Math.sin(t * 7 + p.ph) * 0.35 : p.x, p.y);
   }
-  // Rastgele karakter değişimleri (sakin "matrix" hissi)
+  // Rastgele harf değişimleri: büyük/küçük harf yer değiştirir, kelime okunur kalır (sakin "matrix" hissi)
   const n = Math.ceil(parts.length * CONFIG.changeRate * (reduceMotion ? 0.2 : 1));
-  for (let k = 0; k < n && parts.length; k++) { const p = parts[(Math.random() * parts.length) | 0]; p.c = p.set[(Math.random() * p.set.length) | 0]; }
+  for (let k = 0; k < n && parts.length; k++) { const p = parts[(Math.random() * parts.length) | 0]; p.c = p.c === p.up ? p.lo : p.up; }
   ctx.globalAlpha = 1;
   raf = requestAnimationFrame(frame);
 }

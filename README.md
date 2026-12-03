@@ -4,9 +4,8 @@ Kodla çizilen, animasyonlu lilyum buketleri. Saf HTML + CSS + JavaScript; build
 
 | Dosya | İçerik |
 |---|---|
-| `index.html` | Ana sayfa (buket kartları), `manifest.json` + ikonlarla "Ana ekrana ekle" desteği |
-| `zarif.html` | **Zarif Lilyum**: SVG, beyaz Casa Blanca lilyumları, çizim/açılma animasyonu |
-| `harf.html` | **Harf Lilyumları**: Canvas, karakterlerden oluşan karışık buket, dokununca dağılır |
+| `index.html` | **Zarif Lilyum** (açılış sayfası): SVG, beyaz Casa Blanca lilyumları, çizim/açılma animasyonu. Sol üstteki buton harf sayfasına geçer |
+| `harf.html` | **Harf Lilyumları**: Canvas, "beyza" harflerinden oluşan karışık buket ve altında harflerden "Beyza" yazısı; dokununca dağılır |
 | `lily.js` | Ortak çiçek geometrisi: `drawLily` (lilyum), `drawLilyLeaf`, `drawDaisy`, `drawRose`, `drawGyp` |
 
 ## Yerelde açma
@@ -19,17 +18,18 @@ Tarayıcıda `http://localhost:8080` adresini açın. Telefondan açmak için bi
 
 ## Ayarlar (her sayfanın en üstündeki `CONFIG`)
 
-- **Lilyum türü/rengi**: `zarif.html` → `palette: 'casablanca'`; `harf.html` → `mix: [...]` listesi.
+- **Lilyum türü/rengi**: `index.html` → `palette: 'casablanca'`; `harf.html` → `mix: [...]` listesi.
   Türler: `stargazer`, `casablanca`, `asya`, `kirmizi`, `bordo` (renkleri `lily.js` içindeki `PALETTES`'te).
 - **Sayılar**: `lilyCount`, `budCount`, `daisyCount`, `roseCount`, `gypCount`.
 - **Yeni buket**: `seed` değerini değiştirin (aynı seed hep aynı buketi üretir).
 - **Hız**: `speed` (2 = iki kat hızlı).
+- **Harfler ve isim**: `harf.html` → `word: 'beyza'` (buketin harfleri), `name: 'Beyza'` (alttaki yazı, boş bırakılırsa yazılmaz).
 
 ## Yeni buket sayfası eklemek
 
-1. `zarif.html` ya da `harf.html` dosyasını kopyalayıp yeniden adlandırın (ör. `pembe.html`).
+1. `index.html` ya da `harf.html` dosyasını kopyalayıp yeniden adlandırın (ör. `pembe.html`).
 2. `CONFIG`'i değiştirin (ör. `palette: 'stargazer'`, başka bir `seed`).
-3. `index.html` içine yeni bir `<a class="card" href="pembe.html">…</a>` kartı ekleyin.
+3. Sol üstteki butona benzer bir bağlantı ekleyin: `<a class="back" href="pembe.html">Pembe</a>`.
 
 Yeni bir lilyum rengi için `lily.js` → `PALETTES` içine bir satır ekleyin.
 
